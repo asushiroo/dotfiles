@@ -4,6 +4,7 @@ r"""Static lint for Obsidian MathJax formulas in a Markdown note.
 Checks:
   - balanced braces in every $...$ / $$...$$ math block
   - unclosed display ($$) or inline ($) delimiters
+  - missing spaces around inline ($) math
   - common constructs MathJax does not support (\bm, \label, \ref, ...)
   - \begin{env} environments outside the MathJax-supported allowlist
 
@@ -109,6 +110,15 @@ def lint_math(content: str) -> tuple[list[str], list[str]]:
                             body = line[dollar + 1 : end]
                             if body.strip():
                                 check_math_body(body, line_no, "行内 $")
+                            has_space_before = dollar > 0 and line[dollar - 1].isspace()
+                            has_space_after = (
+                                end + 1 < len(line) and line[end + 1].isspace()
+                            )
+                            if not has_space_before or not has_space_after:
+                                errors.append(
+                                    f"第 {line_no} 行：行内公式两侧缺少空格 —— "
+                                    f"{line[dollar : end + 1]}"
+                                )
                             i = end + 1
 
     if in_display:
